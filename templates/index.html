@@ -1,0 +1,532 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureVault | File Encryption Tool</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+</head>
+<body>
+
+<header class="navbar">
+    <div class="logo">&#128274; SecureVault</div>
+    <span class="security-status">&#9679; System Secure</span>
+</header>
+
+<main class="container">
+
+    <section class="hero">
+        <h1>File Encryption &amp; Decryption</h1>
+        <p>Protect your files with AES-256-GCM encryption.</p>
+    </section>
+
+    <div id="notification" class="notification"
+         role="status" aria-live="polite" hidden></div>
+
+    <!-- Encryption and Decryption -->
+    <section class="workspace">
+
+        <div class="panel">
+            <h2>Encrypt File</h2>
+            <p class="description">Secure your file with a password.</p>
+
+            <form id="encryptForm" action="/encrypt"
+                  method="POST" enctype="multipart/form-data">
+
+                <label for="encryptFile">Select File</label>
+                <input type="file" id="encryptFile" name="file" required>
+
+                <label for="encryptPassword">Password</label>
+                <input type="password" id="encryptPassword"
+                       name="password"
+                       placeholder="Enter encryption password" required>
+
+<div class="password-strength" id="passwordStrength">
+    <p>Password requirements:</p>
+    <ul>
+        <li id="reqLength">At least 12 characters</li>
+        <li id="reqUpper">One uppercase letter (A-Z)</li>
+        <li id="reqLower">One lowercase letter (a-z)</li>
+        <li id="reqNumber">One number (0-9)</li>
+        <li id="reqSpecial">One special character</li>
+    </ul>
+</div>
+
+
+                <button type="submit" class="encrypt-btn">
+                    &#128272; Encrypt File
+                </button>
+            </form>
+        </div>
+
+        <div class="panel">
+            <h2>Decrypt File</h2>
+            <p class="description">Restore your encrypted file.</p>
+
+            <form id="decryptForm" action="/decrypt"
+                  method="POST" enctype="multipart/form-data">
+
+                <label for="decryptFile">Select Encrypted File</label>
+                <input type="file" id="decryptFile"
+                       name="file" accept=".enc" required>
+
+                <label for="decryptPassword">Password</label>
+                <input type="password" id="decryptPassword"
+                       name="password"
+                       placeholder="Enter decryption password" required>
+
+
+                <button type="submit" class="decrypt-btn">
+                    &#128275; Decrypt File
+                </button>
+            </form>
+        </div>
+
+    </section>
+
+    <!-- Activity Statistics -->
+    <section class="history-section" id="activityHistory">
+
+        <div class="history-heading">
+            <div>
+                <h2>Activity Overview</h2>
+                <p>Monitor your file encryption and decryption activity.</p>
+            </div>
+
+            <button type="button" id="refreshHistory" class="refresh-btn">
+                &#8635; Refresh
+            </button>
+        </div>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <span>Total Operations</span>
+                <h3 id="totalOperations">--</h3>
+            </div>
+
+            <div class="stat-card">
+                <span>Encrypted Files</span>
+                <h3 id="totalEncrypted">--</h3>
+            </div>
+
+            <div class="stat-card">
+                <span>Decrypted Files</span>
+                <h3 id="totalDecrypted">--</h3>
+            </div>
+
+            <div class="stat-card">
+                <span>Failed Operations</span>
+                <h3 id="totalFailed">--</h3>
+            </div>
+
+        </div>
+
+        <!-- Activity History Table -->
+        <div class="history-panel">
+
+            <div class="history-toolbar">
+                <h3>Recent File Operations</h3>
+
+                <div class="history-controls">
+                    <input type="search" id="historySearch"
+                           placeholder="Search filename...">
+
+                    <select id="operationFilter">
+                        <option value="ALL">All Operations</option>
+                        <option value="ENCRYPT">Encryption</option>
+                        <option value="DECRYPT">Decryption</option>
+                    </select>
+
+                    <select id="statusFilter">
+                        <option value="ALL">All Status</option>
+                        <option value="SUCCESS">Success</option>
+                        <option value="FAILED">Failed</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Filename</th>
+                            <th>Operation</th>
+                            <th>Status</th>
+                            <th>Date &amp; Time</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historyTableBody">
+                        <tr>
+                            <td colspan="5">Loading activity history...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pagination">
+    <button type="button" id="previousPage" class="page-btn">
+        Previous
+    </button>
+
+    <span id="pageInfo">Page 1 of 1</span>
+
+    <button type="button" id="nextPage" class="page-btn">
+        Next
+    </button>
+</div>
+
+<p id="historyMessage" class="history-message"></p>
+
+        </div>
+    </section>
+
+    <!-- Security Features -->
+    <section class="info">
+        <h3>Security Features</h3>
+
+        <div class="features">
+            <div>&#10003; AES-256-GCM Encryption</div>
+            <div>&#10003; Password-Based Key Derivation</div>
+            <div>&#10003; Secure File Processing</div>
+            <div>&#10003; SQLite Activity Logging</div>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    <p>SecureVault | File Encryption Tool</p>
+    <p>Protect your data. Keep your privacy.</p>
+</footer>
+
+<script>
+
+    const notification = document.getElementById("notification");
+
+function showNotification(message, type) {
+    notification.textContent = message;
+    notification.className = "notification " + type;
+    notification.hidden = false;
+}
+
+// Live password strength validation
+const encryptPassword = document.getElementById("encryptPassword");
+const encryptButton = document.querySelector("#encryptForm button");
+
+const passwordRequirements = {
+    reqLength: password => password.length >= 12,
+    reqUpper: password => /[A-Z]/.test(password),
+    reqLower: password => /[a-z]/.test(password),
+    reqNumber: password => /[0-9]/.test(password),
+    reqSpecial: password => /[^A-Za-z0-9]/.test(password)
+};
+
+function updatePasswordStrength() {
+    const password = encryptPassword.value;
+    let allRequirementsMet = true;
+
+    for (const [elementId, check] of Object.entries(passwordRequirements)) {
+        const element = document.getElementById(elementId);
+        const passed = check(password);
+
+        element.classList.toggle("requirement-met", passed);
+        element.classList.toggle("requirement-unmet", !passed);
+
+        if (!passed) {
+            allRequirementsMet = false;
+        }
+    }
+
+    encryptButton.disabled = !allRequirementsMet;
+}
+
+encryptPassword.addEventListener("input", updatePasswordStrength);
+
+// Initialize button state
+updatePasswordStrength();
+
+    // File encryption and decryption
+    async function processFile(form, operation) {
+
+        const button = form.querySelector("button");
+        const originalText = button.textContent;
+
+        button.disabled = true;
+        button.textContent = operation === "encrypt"
+            ? "Encrypting..."
+            : "Decrypting...";
+
+        notification.hidden = true;
+
+        try {
+            const csrfToken = document.querySelector(
+    'meta[name="csrf-token"]'
+).getAttribute("content");
+
+const response = await fetch(form.action, {
+    method: "POST",
+    headers: {
+        "X-CSRFToken": csrfToken
+    },
+    body: new FormData(form)
+});
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Operation failed.");
+            }
+
+            if (!result.download_url) {
+                throw new Error("Download link was not returned.");
+            }
+
+            showNotification(
+                result.message + " Your download is starting.",
+                "success"
+            );
+
+            const downloadLink = document.createElement("a");
+            downloadLink.href = result.download_url;
+            downloadLink.style.display = "none";
+
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            downloadLink.remove();
+
+            form.reset();
+
+            // Refresh statistics and history after the operation.
+            await loadHistory();
+
+        } catch (error) {
+            showNotification(error.message, "error");
+
+        } finally {
+            button.textContent = originalText;
+
+            if (operation === "encrypt") {
+                updatePasswordStrength();
+         } else {
+             button.disabled = false;
+        }
+      }
+    }
+
+
+    document.getElementById("encryptForm").addEventListener(
+        "submit",
+        function(event) {
+            event.preventDefault();
+            processFile(this, "encrypt");
+        }
+    );
+
+    document.getElementById("decryptForm").addEventListener(
+        "submit",
+        function(event) {
+            event.preventDefault();
+            processFile(this, "decrypt");
+        }
+    );
+
+
+    // Activity history and pagination
+    let historyRecords = [];
+    let currentPage = 1;
+    const pageSize = 10;
+
+    async function loadHistory() {
+        const tableBody = document.getElementById("historyTableBody");
+        const historyMessage = document.getElementById("historyMessage");
+
+        historyMessage.textContent = "";
+        tableBody.innerHTML =
+            '<tr><td colspan="5">Loading history...</td></tr>';
+
+        try {
+            const response = await fetch("/api/history", {
+                cache: "no-store"
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Unable to load history.");
+            }
+
+            const stats = data.statistics;
+
+            document.getElementById("totalOperations").textContent =
+                stats.total_operations;
+
+            document.getElementById("totalEncrypted").textContent =
+                stats.total_encrypted;
+
+            document.getElementById("totalDecrypted").textContent =
+                stats.total_decrypted;
+
+            document.getElementById("totalFailed").textContent =
+                stats.total_failed;
+
+            historyRecords = data.history || [];
+            currentPage = 1;
+
+            renderHistory();
+
+        } catch (error) {
+            tableBody.innerHTML =
+                '<tr><td colspan="5">Unable to load history.</td></tr>';
+
+            document.getElementById("pageInfo").textContent = "Page 0 of 0";
+            document.getElementById("previousPage").disabled = true;
+            document.getElementById("nextPage").disabled = true;
+
+            historyMessage.textContent = error.message;
+        }
+    }
+
+    function renderHistory() {
+        const tableBody = document.getElementById("historyTableBody");
+
+        const searchValue = document.getElementById("historySearch")
+            .value.toLowerCase().trim();
+
+        const operationValue =
+            document.getElementById("operationFilter").value;
+
+        const statusValue =
+            document.getElementById("statusFilter").value;
+
+        const filteredRecords = historyRecords.filter(record => {
+            const filename = (record.filename || "").toLowerCase();
+
+            return filename.includes(searchValue) &&
+                (operationValue === "ALL" ||
+                    record.operation === operationValue) &&
+                (statusValue === "ALL" ||
+                    record.status === statusValue);
+        });
+
+        const totalPages = Math.ceil(filteredRecords.length / pageSize);
+
+        currentPage = Math.max(1, Math.min(currentPage, totalPages || 1));
+
+        const startIndex = (currentPage - 1) * pageSize;
+
+        const pageRecords = filteredRecords.slice(
+            startIndex,
+            startIndex + pageSize
+        );
+
+        tableBody.replaceChildren();
+
+        if (pageRecords.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 5;
+            cell.textContent = "No matching activity found.";
+
+            row.appendChild(cell);
+            tableBody.appendChild(row);
+        }
+
+        pageRecords.forEach(record => {
+            const row = document.createElement("tr");
+
+            const values = [
+                record.id,
+                record.filename || "Unknown",
+                record.operation,
+                record.status,
+                record.timestamp
+                    ? new Date(record.timestamp).toLocaleString()
+                    : "Unavailable"
+            ];
+
+            values.forEach((value, index) => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+
+                if (index === 1) {
+                    cell.className = "filename-cell";
+                    cell.title = value;
+                }
+
+                if (index === 2) {
+                    cell.className = record.operation === "ENCRYPT"
+                        ? "operation-encrypt"
+                        : "operation-decrypt";
+                }
+
+                if (index === 3) {
+                    cell.className = record.status === "SUCCESS"
+                        ? "status-success"
+                        : "status-failed";
+                }
+
+                row.appendChild(cell);
+            });
+
+            tableBody.appendChild(row);
+        });
+
+        document.getElementById("pageInfo").textContent =
+            `Page ${totalPages === 0 ? 0 : currentPage} of ${totalPages}`;
+
+        document.getElementById("previousPage").disabled =
+            currentPage <= 1;
+
+        document.getElementById("nextPage").disabled =
+            currentPage >= totalPages;
+    }
+
+    // Previous page
+    document.getElementById("previousPage").addEventListener("click", () => {
+        if (currentPage > 1) {
+            currentPage--;
+            renderHistory();
+        }
+    });
+
+    // Next page
+    document.getElementById("nextPage").addEventListener("click", () => {
+        currentPage++;
+        renderHistory();
+    });
+
+    // Search and filters
+    document.getElementById("historySearch").addEventListener("input", () => {
+        currentPage = 1;
+        renderHistory();
+    });
+
+    document.getElementById("operationFilter").addEventListener("change", () => {
+        currentPage = 1;
+        renderHistory();
+    });
+
+    document.getElementById("statusFilter").addEventListener("change", () => {
+        currentPage = 1;
+        renderHistory();
+    });
+
+    // Refresh history
+    document.getElementById("refreshHistory").addEventListener(
+        "click", loadHistory
+    );
+
+    // Load history when dashboard opens
+    document.addEventListener("DOMContentLoaded", loadHistory);
+
+
+</script>
+
+</body>
+</html>

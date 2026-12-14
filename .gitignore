@@ -1,0 +1,44 @@
+﻿# Python virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Database files
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+
+# Uploaded temporary files
+uploads/
+
+# Generated encrypted and decrypted files
+encrypted_files/
+decrypted_files/
+
+# Backup files
+*.backup
+*.bak
+
+# Logs
+*.log
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local test files
+securevault-test.txt

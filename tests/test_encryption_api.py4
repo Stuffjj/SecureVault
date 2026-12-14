@@ -1,0 +1,52 @@
+
+from pathlib import Path
+
+from app import app
+from database.db import FileOperation
+
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+test_file = BASE_DIR / "uploads" / "api_test.txt"
+
+test_file.write_text(
+    "Hello Sujan! Testing Flask file encryption API.",
+    encoding="utf-8"
+)
+
+with app.test_client() as client:
+
+    response = client.post(
+        "/encrypt",
+        data={
+            "file": (
+                open(test_file, "rb"),
+                "api_test.txt"
+            ),
+            "password": "ApiTestPassword@123"
+        },
+        content_type="multipart/form-data"
+    )
+
+    print("HTTP Status:", response.status_code)
+    print("API Response:", response.get_json())
+
+    assert response.status_code == 200
+
+    encrypted_file = (
+        BASE_DIR / "encrypted_files" / "api_test.txt.enc"
+    )
+
+    assert encrypted_file.exists()
+
+    with app.app_context():
+        record = FileOperation.query.filter_by(
+            original_filename="api_test.txt",
+            operation="ENCRYPT"
+        ).order_by(FileOperation.id.desc()).first()
+
+        assert record is not None
+        assert record.status == "SUCCESS"
+
+    print("Encrypted file verified!")
+    print("Database activity verified!")
+    print("API test passed!")
